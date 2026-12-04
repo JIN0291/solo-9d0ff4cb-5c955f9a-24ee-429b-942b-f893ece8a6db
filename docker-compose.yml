@@ -1,0 +1,28 @@
+# Run with: docker compose up --build
+#
+# pid: host lets the service read the host's real /proc (and the demo workers
+# it spawns) so that scanning host processes works.  Capabilities SYS_PTRACE /
+# DAC_READ_SEARCH allow reading maps of processes owned by other users; when
+# all target processes run as the same user, they are not strictly needed.
+services:
+  libcheck:
+    build: .
+    image: libcheck-inspector:latest
+    ports:
+      - "8000:8000"
+    pid: host
+    cap_add:
+      - SYS_PTRACE
+      - DAC_READ_SEARCH
+    environment:
+      PROC_ROOT: /proc
+      DEMO_DIR: /tmp/libcheck-demo
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+# Alternative without pid: host (limited to processes inside this container):
+#   docker run --rm -v /proc:/host/proc:ro -e PROC_ROOT=/host/proc ...
+# Note: /host/proc/<pid> still reflects the host PID namespace in that setup.
